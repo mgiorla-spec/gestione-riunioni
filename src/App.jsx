@@ -21,7 +21,7 @@ const MeetingManagementApp = () => {
   `;
 
   // PASSWORD DI ACCESSO - Modificala qui sotto
-  const ACCESS_PASSWORD = "riunioni2024";
+  const ACCESS_PASSWORD = "rt2026";
 
   // Stati
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
