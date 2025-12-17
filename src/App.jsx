@@ -15,8 +15,30 @@ const MeetingManagementApp = () => {
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    * {
-      font-size: 130% !important;
+    
+    /* Titoli rimangono dimensioni originali */
+    h1, h2, h3, h4, h5, h6 {
+      font-size: inherit !important;
+    }
+    
+    /* Testi normali più leggibili per proiezione */
+    p, span, div, label, input, textarea, select, button {
+      font-size: 1.1rem !important;
+      line-height: 1.6 !important;
+    }
+    
+    /* Testi piccoli (xs, sm) più leggibili */
+    .text-xs {
+      font-size: 0.9rem !important;
+    }
+    
+    .text-sm {
+      font-size: 1rem !important;
+    }
+    
+    /* Testi grandi rimangono come sono */
+    .text-lg, .text-xl, .text-2xl, .text-3xl, .text-4xl {
+      font-size: inherit !important;
     }
   `;
 
