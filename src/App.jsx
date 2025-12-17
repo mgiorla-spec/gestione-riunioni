@@ -15,10 +15,13 @@ const MeetingManagementApp = () => {
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
+    * {
+      font-size: 130% !important;
+    }
   `;
 
   // PASSWORD DI ACCESSO - Modificala qui sotto
-  const ACCESS_PASSWORD = "rt2026";
+  const ACCESS_PASSWORD = "riunioni2024";
 
   // Stati
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -37,7 +40,10 @@ const MeetingManagementApp = () => {
   
   const [showAddParticipantForm, setShowAddParticipantForm] = useState(false);
   const [newParticipantName, setNewParticipantName] = useState('');
-  const [selectedMeetingDate, setSelectedMeetingDate] = useState('2024-12-10');
+  const [selectedMeetingDate, setSelectedMeetingDate] = useState(() => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+  });
   const [showNewTopicForm, setShowNewTopicForm] = useState(false);
   const [showNewTaskForm, setShowNewTaskForm] = useState(false);
   const [selectedTopicForTask, setSelectedTopicForTask] = useState(null);
@@ -53,6 +59,8 @@ const MeetingManagementApp = () => {
   const [newTaskComment, setNewTaskComment] = useState({});
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editingCommentText, setEditingCommentText] = useState('');
+  const [editingTaskId, setEditingTaskId] = useState(null);
+  const [editingTask, setEditingTask] = useState({});
   
   const [newTopic, setNewTopic] = useState({
     meetingDate: '',
@@ -557,6 +565,48 @@ const MeetingManagementApp = () => {
     }
   };
 
+  const updateTask = async (taskId) => {
+    try {
+      const { error } = await supabase
+        .from('tasks')
+        .update({
+          description: editingTask.description,
+          responsible: editingTask.responsible,
+          start_date: editingTask.startDate,
+          end_date: editingTask.endDate
+        })
+        .eq('id', taskId);
+      
+      if (error) throw error;
+      
+      await loadTasks();
+      setEditingTaskId(null);
+      setEditingTask({});
+      addNotification('Attività modificata');
+    } catch (error) {
+      console.error('Errore modifica attività:', error);
+      addNotification('Errore modifica attività');
+    }
+  };
+
+  const deleteTask = async (taskId) => {
+    if (window.confirm('Eliminare questa attività?')) {
+      try {
+        const { error } = await supabase
+          .from('tasks')
+          .delete()
+          .eq('id', taskId);
+        
+        if (error) throw error;
+        await loadTasks();
+        addNotification('Attività eliminata');
+      } catch (error) {
+        console.error('Errore eliminazione attività:', error);
+        addNotification('Errore eliminazione attività');
+      }
+    }
+  };
+
   const restoreTask = async (taskId) => {
     try {
       const { error } = await supabase
@@ -1029,9 +1079,168 @@ const MeetingManagementApp = () => {
         <button onClick={() => { setSelectedTopicForTask(null); setShowNewTaskForm(true); }} className="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-xl hover:shadow-lg flex items-center gap-2"><Plus size={20} />Nuova Attività</button>
       </div>
 
+      {showNewTaskForm && (
+        <div className="bg-white rounded-2xl shadow-xl p-8 border-2 border-purple-100">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-2xl font-bold text-slate-800">Crea Nuova Attività</h3>
+            <button onClick={() => { setShowNewTaskForm(false); setSelectedTopicForTask(null); }} className="text-slate-400 hover:text-slate-600"><X size={24} /></button>
+          </div>
+          {selectedTopicForTask && (
+            <div className="mb-4 p-4 bg-indigo-50 rounded-lg border-l-4 border-indigo-500">
+              <p className="text-sm text-slate-600">Attività collegata all'argomento:</p>
+              <p className="font-bold text-slate-800">{topics.find(t => t.id === selectedTopicForTask)?.description}</p>
+            </div>
+          )}
+          <div className="space-y-6">
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Descrizione Attività *</label>
+              <textarea value={newTask.description} onChange={(e) => setNewTask({ ...newTask, description: e.target.value })} className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none h-24" placeholder="Descrivi l'attività" />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-slate-700 mb-2">Responsabile *</label>
+              <select value={newTask.responsible} onChange={(e) => setNewTask({ ...newTask, responsible: e.target.value })} className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none">
+                <option value="">Seleziona responsabile</option>
+                {participants.map(user => <option key={user} value={user}>{user}</option>)}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-6">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Data Inizio *</label>
+                <input type="date" value={newTask.startDate} onChange={(e) => setNewTask({ ...newTask, startDate: e.target.value })} className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Data Fine *</label>
+                <input type="date" value={newTask.endDate} onChange={(e) => setNewTask({ ...newTask, endDate: e.target.value })} className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none" />
+              </div>
+            </div>
+          </div>
+          <div className="flex justify-end gap-4 mt-6">
+            <button onClick={() => { setShowNewTaskForm(false); setSelectedTopicForTask(null); }} className="px-6 py-3 text-slate-600 hover:bg-slate-100 rounded-xl font-medium">Annulla</button>
+            <button onClick={addTask} className="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl hover:shadow-lg">Crea Attività</button>
+          </div>
+        </div>
+      )}
+
       {filteredTasks.map(task => (
         <div key={task.id} className="bg-white rounded-2xl shadow-md p-6">
-          <h3 className="text-xl font-bold text-slate-800 mb-4">{task.description}</h3>
+          {editingTaskId === task.id ? (
+            <div className="space-y-4 mb-4">
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Descrizione</label>
+                <textarea 
+                  value={editingTask.description} 
+                  onChange={(e) => setEditingTask({ ...editingTask, description: e.target.value })} 
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none h-24"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Responsabile</label>
+                <select 
+                  value={editingTask.responsible} 
+                  onChange={(e) => setEditingTask({ ...editingTask, responsible: e.target.value })} 
+                  className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none"
+                >
+                  {participants.map(user => <option key={user} value={user}>{user}</option>)}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Data Inizio</label>
+                  <input 
+                    type="date" 
+                    value={editingTask.startDate} 
+                    onChange={(e) => setEditingTask({ ...editingTask, startDate: e.target.value })} 
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-2">Data Fine</label>
+                  <input 
+                    type="date" 
+                    value={editingTask.endDate} 
+                    onChange={(e) => setEditingTask({ ...editingTask, endDate: e.target.value })} 
+                    className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-purple-500 focus:outline-none"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2">
+                <button 
+                  onClick={() => updateTask(task.id)} 
+                  className="px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 flex items-center gap-2"
+                >
+                  <Save size={16} />
+                  Salva
+                </button>
+                <button 
+                  onClick={() => { setEditingTaskId(null); setEditingTask({}); }} 
+                  className="px-4 py-2 bg-slate-300 text-slate-700 rounded-lg hover:bg-slate-400"
+                >
+                  Annulla
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div className="flex justify-between items-start mb-4">
+                <div className="flex-1">
+                  <h3 className="text-xl font-bold text-slate-800 mb-3">{task.description}</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <User size={16} className="text-purple-500" />
+                      <span><strong>Responsabile:</strong> {task.responsible}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Calendar size={16} className="text-blue-500" />
+                      <span><strong>Inizio:</strong> {new Date(task.startDate).toLocaleDateString('it-IT')}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-slate-600">
+                      <Calendar size={16} className="text-rose-500" />
+                      <span><strong>Fine:</strong> {new Date(task.endDate).toLocaleDateString('it-IT')}</span>
+                    </div>
+                  </div>
+                </div>
+                <div className="flex gap-2 ml-4">
+                  <button 
+                    onClick={() => { 
+                      setEditingTaskId(task.id); 
+                      setEditingTask({ 
+                        description: task.description, 
+                        responsible: task.responsible, 
+                        startDate: task.startDate, 
+                        endDate: task.endDate 
+                      }); 
+                    }} 
+                    className="p-2 bg-indigo-100 text-indigo-600 rounded-lg hover:bg-indigo-200"
+                    title="Modifica"
+                  >
+                    <Edit2 size={18} />
+                  </button>
+                  {task.status === 'completed' && (
+                    <button 
+                      onClick={() => archiveTask(task.id)} 
+                      className="p-2 bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200"
+                      title="Archivia"
+                    >
+                      <Archive size={18} />
+                    </button>
+                  )}
+                  <button 
+                    onClick={() => deleteTask(task.id)} 
+                    className="p-2 bg-rose-100 text-rose-600 rounded-lg hover:bg-rose-200"
+                    title="Elimina"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex gap-2 mb-4">
+                <button onClick={() => updateTaskStatus(task.id, 'todo')} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${task.status === 'todo' ? 'bg-slate-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>Da Fare</button>
+                <button onClick={() => updateTaskStatus(task.id, 'in-progress')} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${task.status === 'in-progress' ? 'bg-blue-500 text-white' : 'bg-blue-100 text-blue-700 hover:bg-blue-200'}`}>In Corso</button>
+                <button onClick={() => updateTaskStatus(task.id, 'completed')} className={`flex-1 py-2 rounded-lg text-sm font-medium transition-all ${task.status === 'completed' ? 'bg-emerald-500 text-white' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}`}>Completata</button>
+              </div>
+            </div>
+          )}
           
           {/* Sezione Commenti */}
           <div className="mt-4">
@@ -1085,33 +1294,92 @@ const MeetingManagementApp = () => {
   const renderArchiveView = () => (
     <div className="space-y-6">
       <h2 className="text-3xl font-bold text-slate-800">Archivio</h2>
+      
       <div className="bg-white rounded-2xl shadow-md p-6">
-        <h3 className="text-xl font-bold mb-4">Argomenti Archiviati ({archivedTopics.length})</h3>
-        {archivedTopics.map(topic => (
-          <div key={topic.id} className="bg-slate-50 p-4 rounded-lg mb-3">
-            <div className="flex justify-between">
-              <div>
-                <h4 className="font-bold">{topic.description}</h4>
-                <p className="text-sm text-slate-600">{topic.question}</p>
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+          <Archive size={20} className="text-indigo-600" />
+          Argomenti Archiviati ({archivedTopics.length})
+        </h3>
+        {archivedTopics.length === 0 ? (
+          <p className="text-slate-500 text-center py-4">Nessun argomento archiviato</p>
+        ) : (
+          <div className="space-y-3">
+            {archivedTopics.map(topic => (
+              <div key={topic.id} className="bg-slate-50 p-4 rounded-lg border-l-4 border-indigo-400">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="text-xs bg-slate-200 text-slate-600 px-2 py-1 rounded">Importanza {topic.importance}</span>
+                      <span className="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded">{topic.classification}</span>
+                    </div>
+                    <h4 className="font-bold text-slate-800 mb-1">{topic.description}</h4>
+                    <p className="text-sm text-slate-600 mb-2">{topic.question}</p>
+                    <div className="flex items-center gap-4 text-xs text-slate-500">
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} />
+                        {new Date(topic.meetingDate).toLocaleDateString('it-IT')}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <User size={12} />
+                        {topic.author}
+                      </span>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => restoreTopic(topic.id)} 
+                    className="p-2 bg-emerald-100 text-emerald-600 rounded-lg hover:bg-emerald-200 transition-colors" 
+                    title="Ripristina"
+                  >
+                    <RotateCcw size={18} />
+                  </button>
+                </div>
               </div>
-              <button onClick={() => restoreTopic(topic.id)} className="p-2 bg-emerald-100 text-emerald-600 rounded-lg" title="Ripristina"><RotateCcw size={16} /></button>
-            </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
+
       <div className="bg-white rounded-2xl shadow-md p-6">
-        <h3 className="text-xl font-bold mb-4">Attività Archiviate ({archivedTasks.length})</h3>
-        {archivedTasks.map(task => (
-          <div key={task.id} className="bg-slate-50 p-4 rounded-lg mb-3">
-            <div className="flex justify-between">
-              <div>
-                <h4 className="font-bold">{task.description}</h4>
-                <p className="text-sm text-slate-500">Responsabile: {task.responsible}</p>
+        <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
+          <Archive size={20} className="text-purple-600" />
+          Attività Archiviate ({archivedTasks.length})
+        </h3>
+        {archivedTasks.length === 0 ? (
+          <p className="text-slate-500 text-center py-4">Nessuna attività archiviata</p>
+        ) : (
+          <div className="space-y-3">
+            {archivedTasks.map(task => (
+              <div key={task.id} className="bg-slate-50 p-4 rounded-lg border-l-4 border-purple-400">
+                <div className="flex justify-between items-start">
+                  <div className="flex-1">
+                    <h4 className="font-bold text-slate-800 mb-2">{task.description}</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-600">
+                      <span className="flex items-center gap-1">
+                        <User size={12} className="text-purple-500" />
+                        <strong>Responsabile:</strong> {task.responsible}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} className="text-blue-500" />
+                        <strong>Inizio:</strong> {new Date(task.startDate).toLocaleDateString('it-IT')}
+                      </span>
+                      <span className="flex items-center gap-1">
+                        <Calendar size={12} className="text-rose-500" />
+                        <strong>Fine:</strong> {new Date(task.endDate).toLocaleDateString('it-IT')}
+                      </span>
+                    </div>
+                  </div>
+                  <button 
+                    onClick={() => restoreTask(task.id)} 
+                    className="p-2 bg-emerald-100 text-emerald-600 rounded-lg hover:bg-emerald-200 transition-colors" 
+                    title="Ripristina"
+                  >
+                    <RotateCcw size={18} />
+                  </button>
+                </div>
               </div>
-              <button onClick={() => restoreTask(task.id)} className="p-2 bg-emerald-100 text-emerald-600 rounded-lg" title="Ripristina"><RotateCcw size={16} /></button>
-            </div>
+            ))}
           </div>
-        ))}
+        )}
       </div>
     </div>
   );
