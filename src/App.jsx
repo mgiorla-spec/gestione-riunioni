@@ -1293,10 +1293,10 @@ const MeetingManagementApp = () => {
                 <MessageSquare size={16} />
                 Commenti / Note {task.comments && task.comments.length > 0 && `(${task.comments.length})`}
               </span>
-              {expandedTaskComments[task.id] ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+              {(expandedTaskComments[task.id] !== false) ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
             </button>
             
-            {(expandedTaskComments[task.id] || expandedTaskComments[task.id] === undefined) && (
+            {(expandedTaskComments[task.id] !== false) && (
               <>
                 {task.comments && task.comments.length > 0 && (
                   <div className="space-y-2 mb-3">
@@ -1331,8 +1331,20 @@ const MeetingManagementApp = () => {
                 )}
                 
                 <div className="flex gap-2">
-                  <input type="text" value={newTaskComment[task.id] || ''} onChange={(e) => setNewTaskComment({ ...newTaskComment, [task.id]: e.target.value })} onKeyPress={(e) => e.key === 'Enter' && addTaskComment(task.id)} placeholder="Aggiungi un commento o nota..." className="flex-1 px-4 py-2 border-2 border-slate-200 rounded-lg focus:border-purple-500 focus:outline-none text-sm" />
-                  <button onClick={() => addTaskComment(task.id)} className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">Invia</button>
+                  <input 
+                    type="text" 
+                    value={newTaskComment[task.id] || ''} 
+                    onChange={(e) => setNewTaskComment({ ...newTaskComment, [task.id]: e.target.value })} 
+                    onKeyPress={(e) => e.key === 'Enter' && addTaskComment(task.id)} 
+                    placeholder="Aggiungi un commento o nota..." 
+                    className="flex-1 px-4 py-2 border-2 border-slate-200 rounded-lg focus:border-purple-500 focus:outline-none text-sm" 
+                  />
+                  <button 
+                    onClick={() => addTaskComment(task.id)} 
+                    className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition-colors text-sm font-medium"
+                  >
+                    Invia
+                  </button>
                 </div>
               </>
             )}
