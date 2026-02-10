@@ -45,6 +45,7 @@ const MeetingManagementApp = () => {
   // PASSWORD DI ACCESSO - Modificala qui sotto
   const ACCESS_PASSWORD = "rt2026";
 
+
   // Stati
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return sessionStorage.getItem('authenticated') === 'true';
@@ -52,7 +53,9 @@ const MeetingManagementApp = () => {
   const [passwordInput, setPasswordInput] = useState('');
   const [passwordError, setPasswordError] = useState('');
   
-  const [currentUser, setCurrentUser] = useState('Mario Rossi');
+  const [currentUser, setCurrentUser] = useState(() => {
+    return localStorage.getItem('currentUser') || 'Mario Rossi';
+  });
   const [currentView, setCurrentView] = useState('dashboard');
   const [filterByUser, setFilterByUser] = useState('');
   const [participants, setParticipants] = useState([]);
@@ -83,6 +86,7 @@ const MeetingManagementApp = () => {
   const [editingCommentText, setEditingCommentText] = useState('');
   const [editingTaskId, setEditingTaskId] = useState(null);
   const [editingTask, setEditingTask] = useState({});
+  const [expandedTaskComments, setExpandedTaskComments] = useState({});
   
   const [newTopic, setNewTopic] = useState({
     meetingDate: '',
@@ -135,6 +139,13 @@ const MeetingManagementApp = () => {
     loadTasks();
   }, []);
 
+  // Salva utente corrente in localStorage
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem('currentUser', currentUser);
+    }
+  }, [currentUser]);
+
   const loadParticipants = async () => {
     try {
       const { data, error } = await supabase
@@ -145,7 +156,11 @@ const MeetingManagementApp = () => {
       if (error) throw error;
       setParticipants(data.map(p => p.name));
       
-      if (data.length > 0) {
+      // Ripristina l'utente salvato se esiste nella lista
+      const savedUser = localStorage.getItem('currentUser');
+      if (savedUser && data.some(p => p.name === savedUser)) {
+        setCurrentUser(savedUser);
+      } else if (data.length > 0) {
         setCurrentUser(data[0].name);
       }
     } catch (error) {
@@ -651,6 +666,10 @@ const MeetingManagementApp = () => {
 
   const toggleTopicExpansion = (topicId) => {
     setExpandedTopics({ ...expandedTopics, [topicId]: !expandedTopics[topicId] });
+  };
+
+  const toggleTaskComments = (taskId) => {
+    setExpandedTaskComments({ ...expandedTaskComments, [taskId]: !expandedTaskComments[taskId] });
   };
 
   // Filtraggio
@@ -1266,47 +1285,57 @@ const MeetingManagementApp = () => {
           
           {/* Sezione Commenti */}
           <div className="mt-4">
-            <h4 className="font-semibold text-slate-700 mb-2 flex items-center gap-2">
-              <MessageSquare size={16} />
-              Commenti {task.comments && task.comments.length > 0 && `(${task.comments.length})`}
-            </h4>
+            <button 
+              onClick={() => toggleTaskComments(task.id)}
+              className="w-full flex items-center justify-between font-semibold text-slate-700 mb-2 hover:text-purple-600 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <MessageSquare size={16} />
+                Commenti / Note {task.comments && task.comments.length > 0 && `(${task.comments.length})`}
+              </span>
+              {expandedTaskComments[task.id] ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
             
-            {task.comments && task.comments.length > 0 && (
-              <div className="space-y-2 mb-3">
-                {task.comments.map(comment => (
-                  <div key={comment.id} className="bg-slate-50 p-3 rounded-lg border-l-4 border-purple-400">
-                    {editingCommentId === comment.id ? (
-                      <div>
-                        <textarea value={editingCommentText} onChange={(e) => setEditingCommentText(e.target.value)} className="w-full p-2 border rounded mb-2" rows="2" />
-                        <div className="flex gap-2">
-                          <button onClick={() => updateTaskComment(task.id, comment.id)} className="px-3 py-1 bg-emerald-500 text-white rounded text-sm">Salva</button>
-                          <button onClick={() => { setEditingCommentId(null); setEditingCommentText(''); }} className="px-3 py-1 bg-slate-300 rounded text-sm">Annulla</button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div>
-                        <div className="flex justify-between items-start mb-2">
+            {(expandedTaskComments[task.id] || expandedTaskComments[task.id] === undefined) && (
+              <>
+                {task.comments && task.comments.length > 0 && (
+                  <div className="space-y-2 mb-3">
+                    {task.comments.map(comment => (
+                      <div key={comment.id} className="bg-slate-50 p-3 rounded-lg border-l-4 border-purple-400">
+                        {editingCommentId === comment.id ? (
                           <div>
-                            <span className="font-medium text-slate-800">{comment.author}</span>
-                            <span className="text-xs text-slate-400 ml-2">{new Date(comment.timestamp).toLocaleString('it-IT')}</span>
+                            <textarea value={editingCommentText} onChange={(e) => setEditingCommentText(e.target.value)} className="w-full p-2 border rounded mb-2" rows="2" />
+                            <div className="flex gap-2">
+                              <button onClick={() => updateTaskComment(task.id, comment.id)} className="px-3 py-1 bg-emerald-500 text-white rounded text-sm">Salva</button>
+                              <button onClick={() => { setEditingCommentId(null); setEditingCommentText(''); }} className="px-3 py-1 bg-slate-300 rounded text-sm">Annulla</button>
+                            </div>
                           </div>
-                          <div className="flex gap-2">
-                            <button onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.text); }} className="text-slate-400 hover:text-indigo-600"><Edit2 size={14} /></button>
-                            <button onClick={() => deleteTaskComment(task.id, comment.id)} className="text-slate-400 hover:text-rose-600"><Trash2 size={14} /></button>
+                        ) : (
+                          <div>
+                            <div className="flex justify-between items-start mb-2">
+                              <div>
+                                <span className="font-medium text-slate-800">{comment.author}</span>
+                                <span className="text-xs text-slate-400 ml-2">{new Date(comment.timestamp).toLocaleString('it-IT')}</span>
+                              </div>
+                              <div className="flex gap-2">
+                                <button onClick={() => { setEditingCommentId(comment.id); setEditingCommentText(comment.text); }} className="text-slate-400 hover:text-indigo-600"><Edit2 size={14} /></button>
+                                <button onClick={() => deleteTaskComment(task.id, comment.id)} className="text-slate-400 hover:text-rose-600"><Trash2 size={14} /></button>
+                              </div>
+                            </div>
+                            <p className="text-slate-700 text-sm">{comment.text}</p>
                           </div>
-                        </div>
-                        <p className="text-slate-700 text-sm">{comment.text}</p>
+                        )}
                       </div>
-                    )}
+                    ))}
                   </div>
-                ))}
-              </div>
+                )}
+                
+                <div className="flex gap-2">
+                  <input type="text" value={newTaskComment[task.id] || ''} onChange={(e) => setNewTaskComment({ ...newTaskComment, [task.id]: e.target.value })} onKeyPress={(e) => e.key === 'Enter' && addTaskComment(task.id)} placeholder="Aggiungi un commento o nota..." className="flex-1 px-4 py-2 border-2 border-slate-200 rounded-lg focus:border-purple-500 focus:outline-none text-sm" />
+                  <button onClick={() => addTaskComment(task.id)} className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">Invia</button>
+                </div>
+              </>
             )}
-            
-            <div className="flex gap-2">
-              <input type="text" value={newTaskComment[task.id] || ''} onChange={(e) => setNewTaskComment({ ...newTaskComment, [task.id]: e.target.value })} onKeyPress={(e) => e.key === 'Enter' && addTaskComment(task.id)} placeholder="Aggiungi un commento..." className="flex-1 px-4 py-2 border-2 border-slate-200 rounded-lg focus:border-purple-500 focus:outline-none text-sm" />
-              <button onClick={() => addTaskComment(task.id)} className="px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 text-sm">Invia</button>
-            </div>
           </div>
         </div>
       ))}
@@ -1375,7 +1404,7 @@ const MeetingManagementApp = () => {
                 <div className="flex justify-between items-start">
                   <div className="flex-1">
                     <h4 className="font-bold text-slate-800 mb-2">{task.description}</h4>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-600">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs text-slate-600 mb-3">
                       <span className="flex items-center gap-1">
                         <User size={12} className="text-purple-500" />
                         <strong>Responsabile:</strong> {task.responsible}
@@ -1389,6 +1418,31 @@ const MeetingManagementApp = () => {
                         <strong>Fine:</strong> {new Date(task.endDate).toLocaleDateString('it-IT')}
                       </span>
                     </div>
+                    
+                    {/* Commenti archivio */}
+                    {task.comments && task.comments.length > 0 && (
+                      <div className="mt-3">
+                        <button 
+                          onClick={() => toggleTaskComments(task.id)}
+                          className="flex items-center gap-2 text-purple-600 font-medium hover:text-purple-700 mb-2 text-sm"
+                        >
+                          <MessageSquare size={14} />
+                          {task.comments.length} Commento/i
+                          {expandedTaskComments[task.id] ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                        </button>
+                        {expandedTaskComments[task.id] && (
+                          <div className="space-y-2 bg-white p-3 rounded-lg">
+                            {task.comments.map(comment => (
+                              <div key={comment.id} className="text-sm border-l-2 border-purple-300 pl-3">
+                                <div className="font-medium text-slate-700">{comment.author}</div>
+                                <div className="text-xs text-slate-400 mb-1">{new Date(comment.timestamp).toLocaleString('it-IT')}</div>
+                                <p className="text-slate-600">{comment.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                   <button 
                     onClick={() => restoreTask(task.id)} 
