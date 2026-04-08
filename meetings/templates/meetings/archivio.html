@@ -1,0 +1,34 @@
+{% extends 'meetings/base.html' %}
+
+{% block content %}
+    <h2>Archivio Riunioni</h2>
+    <p>Consulta lo storico delle riunioni passate. Clicca su una data per vedere i dettagli e le attività correlate.</p>
+    <hr>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>Data Riunione</th>
+                <th>Argomenti Trattati</th>
+                <th>Azione</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for riunione in riunioni_archiviate %}
+                <tr>
+                    <td>{{ riunione.data_riunione|date:"d F Y" }}</td>
+                    <td>{{ riunione.num_argomenti }}</td>
+                    <td>
+                        <a href="{% url 'vista_riunione' date_string=riunione.data_riunione|date:'Y-m-d' %}">Visualizza Dettagli</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="3" style="text-align: center; padding: 20px;">
+                        Nessuna riunione è stata ancora archiviata.
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

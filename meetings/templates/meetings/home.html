@@ -1,0 +1,55 @@
+{% extends 'meetings/base.html' %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>Dashboard Argomenti</h2>
+        <div>
+            {% for group in request.user.groups.all %}
+                {% if group.name == 'Moderatori' %}
+                    {% now "Y-m-d" as today_date %}
+                    <a href="{% url 'vista_riunione' date_string=today_date %}">
+                        <button style="background-color: var(--success-color);">Vai alla Riunione di Oggi</button>
+                    </a>
+                {% endif %}
+            {% endfor %}
+            <a href="{% url 'crea_argomento' %}">
+                <button>+ Aggiungi Nuovo Argomento</button>
+            </a>
+        </div>
+    </div>
+
+    <h3 style="margin-top: 2rem;">Prossimi Argomenti da Trattare</h3>
+    <hr>
+    <table>
+        <thead>
+            <tr>
+                <th>Data Riunione</th>
+                <th>Descrizione</th>
+                <th>Importanza</th>
+                <th>Azioni</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for argomento in prossimi_argomenti %}
+                <tr>
+                    <td>{{ argomento.data_riunione|date:"d/m/Y" }}</td>
+                    <td>{{ argomento.descrizione|truncatewords:15 }}</td>
+                    <td>{{ argomento.get_importanza_display }}</td>
+                    <td>
+                        <a href="{% url 'modifica_argomento' pk=argomento.pk %}">Modifica</a>
+                    </td>
+                </tr>
+            {% empty %}
+                <tr>
+                    <td colspan="4" style="padding: 20px; text-align: center;">
+                        Nessun argomento in programma.
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div style="margin-top: 3rem; text-align: center;">
+        <a href="{% url 'archivio' %}" class="btn btn-secondary">Consulta l'Archivio delle Riunioni Passate</a>
+    </div>
+{% endblock %}

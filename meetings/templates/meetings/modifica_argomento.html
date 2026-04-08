@@ -1,0 +1,47 @@
+{% extends 'meetings/base.html' %}
+
+{% block content %}
+    <h2>Modifica Argomento</h2>
+    <hr>
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+
+            <div class="form-group full-width">
+                <label for="{{ form.data_riunione.id_for_label }}">Data Riunione</label>
+                {{ form.data_riunione }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.importanza.id_for_label }}">Livello di Importanza</label>
+                {{ form.importanza }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.classificazione.id_for_label }}">Classificazione</label>
+                {{ form.classificazione }}
+            </div>
+            
+            <div class="form-group full-width">
+                <label for="{{ form.descrizione.id_for_label }}">Descrizione Argomento</label>
+                {{ form.descrizione }}
+                {% if form.descrizione.help_text %}
+                    <small>{{ form.descrizione.help_text }}</small>
+                {% endif %}
+            </div>
+
+            <div class="form-group full-width">
+                <label for="{{ form.domanda_specifica.id_for_label }}">Domanda Specifica</label>
+                {{ form.domanda_specifica }}
+                {% if form.domanda_specifica.help_text %}
+                    <small>{{ form.domanda_specifica.help_text }}</small>
+                {% endif %}
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit">Salva Modifiche</button>
+                <a href="{% url 'home' %}" class="btn btn-secondary">Annulla</a>
+            </div>
+        </div>
+    </form>
+{% endblock %}

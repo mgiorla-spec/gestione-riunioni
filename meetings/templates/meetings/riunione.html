@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riunione del {{ data_riunione|date:"d M Y" }}</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <div class="container">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <h1>Riunione del {{ data_riunione|date:"d F Y" }}</h1>
+            {% if is_moderator %}
+                <a href="{% url 'archivia_riunione' date_string=data_riunione|date:'Y-m-d' %}"
+                   onclick="return confirm('Sei sicuro di voler archiviare questa riunione? Gli argomenti non appariranno più nella dashboard principale.');">
+                    <button style="background-color: var(--secondary-color);">Archivia Riunione</button>
+                </a>
+            {% endif %}
+        </div>
+
+        {% for classificazione, argomenti in argomenti_raggruppati.items %}
+            <div class="gruppo-classificazione">
+                <h2 class="gruppo-titolo">{{ classificazione }}</h2>
+                {% for argomento in argomenti %}
+                    <div class="argomento">
+                        <div class="argomento-stato">
+                            <div class="stato-attuale">
+                                {% if argomento.stato_in_riunione == 'Verde' %} ✅
+                                {% elif argomento.stato_in_riunione == 'Giallo' %} 🟡
+                                {% else %} 🔴
+                                {% endif %}
+                            </div>
+                            {% if is_moderator %}
+                                <div class="stato-selettori">
+                                    <a href="{% url 'aggiorna_stato_argomento' pk=argomento.pk nuovo_stato='Rosso' %}" class="stato-btn-rosso"></a>
+                                    <a href="{% url 'aggiorna_stato_argomento' pk=argomento.pk nuovo_stato='Giallo' %}" class="stato-btn-giallo"></a>
+                                    <a href="{% url 'aggiorna_stato_argomento' pk=argomento.pk nuovo_stato='Verde' %}" class="stato-btn-verde"></a>
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="argomento-contenuto">
+                            <p class="argomento-descrizione">{{ argomento.descrizione }}</p>
+                            <p class="argomento-domanda"><em>"{{ argomento.domanda_specifica }}"</em></p>
+                            <p class="argomento-autore">Inserito da: {{ argomento.creato_da.username }}</p>
+                            
+                            <div class="argomento-azioni">
+                                {% if is_moderator %}
+                                    <a href="{% url 'aggiungi_attivita' argomento_pk=argomento.pk %}">
+                                        <button style="padding: 5px 10px; font-size: 0.8em;">+ Crea Attività</button>
+                                    </a>
+                                {% endif %}
+                                <div class="lista-attivita">
+                                    {% for attivita in argomento.attivita_correlate.all %}
+                                        <div class="attivita status-{{ attivita.stato_avanzamento|slugify }}">
+                                            <div class="attivita-header">
+                                                <span>Resp: {{ attivita.responsabile.username }}</span>
+                                                {% if is_moderator or request.user == attivita.responsabile %}
+                                                    <form action="{% url 'aggiorna_stato_attivita' pk=attivita.pk %}" method="post" class="form-stato-attivita">
+                                                        {% csrf_token %}
+                                                        <select name="stato_avanzamento" onchange="this.form.submit()">
+                                                            {% for stato_val, stato_nome in attivita.STATI_AVANZAMENTO %}
+                                                                <option value="{{ stato_val }}" {% if attivita.stato_avanzamento == stato_val %}selected{% endif %}>
+                                                                    {{ stato_nome }}
+                                                                </option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </form>
+                                                {% else %}
+                                                    <span>{{ attivita.get_stato_avanzamento_display }}</span>
+                                                {% endif %}
+                                            </div>
+                                            <p>{{ attivita.descrizione }}</p>
+                                            <small>Scadenza: {{ attivita.data_fine|date:"d/m/y" }}</small>
+                                            
+                                            {% if is_moderator or request.user == attivita.responsabile %}
+                                            <div style="margin-top: 5px; text-align: right;">
+                                                <a href="{% url 'modifica_attivita' pk=attivita.pk %}" style="font-size: 0.9em; color: var(--secondary-color);">Modifica</a>
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% empty %}
+            <p style="text-align: center; font-size: 1.2em;">Nessun argomento previsto per questa data.</p>
+        {% endfor %}
+    </div>
+</body>
+</html>
